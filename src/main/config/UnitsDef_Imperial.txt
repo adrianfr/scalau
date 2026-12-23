@@ -1,17 +1,19 @@
 ##Dimensions##
 // <DimensionName>; <expressedInSiBaseUnits> ; <mainUnit>; <alternateUnit1>=<factor>; <alternateUnit2>=<factor>; ...
+// A factor can have an offset, for units with another zero point: <unit>=<factor>+<offset>
 
 // Imperial units
-Length; _m; _m; _mi=1609.344; _ft=0.3048; _in=0.0254
-Mass; _kg; _kg; lb=0.45359237
+Length; _m; _m; _mi=1609.344; _yd=0.9144; _ft=0.3048; _in=0.0254
+Mass; _kg; _kg; _lb=0.45359237; _oz=0.028349523125
 Time; _s; _s; _sec; _second; _min=60; _hour=3600
 ElectricCurrent; _A; _A
+Temperature; _K; _K; _degC=1+273.15; _degF=0.5555555555555556+255.3722222222222
 
 Frequency; __s; _Hz
 Angle; _rad; _rad; _degree=0.017453292519943295
 SolidAngle; _sr; _sr
 Force; _kg_m__s2; _N
-Pressure; _kg__m__s2; _Pa; _N__m2; _kPa=1000
+Pressure; _kg__m__s2; _Pa; _N__m2; _kPa=1000; _psi=6894.757293168361
 Energy; _kg_m2__s2; _J; _N_m; _C_V; _W_s; _kWh=3.6e6
 Power; _kg_m2__s3; _W; _J__s; _V_A; _kW=1000; _hp=745.699872
 ElectricCharge; _s_A; _C
@@ -24,14 +26,18 @@ MagneticFluxDensity; _kg__s2__A; _T;
 Inductance; _kg_m2__s2__A2; _H
 Radioactivity; __s; _Bq              // decays per second
 AbsorbedDose; _m2__s2; _Gy; _J__kg
-EquivalentDose; _m2__s2; _Sv; _J__kg 
+EquivalentDose; _m2__s2; _Sv 
 
 // Additional Imperial units
 Area; _m2; _m2; _acre=4046.85642
-Volume; _m3; _m3; _gallon=0.00378541
-Speed; _m__s; _m__s; _km__hour=3.6; _km__h=3.6  
+Volume; _m3; _m3; _gallonUS=0.003785411784; _gallonUK=0.00454609
+Speed; _m__s; _m__s; _km__hour=0.2777777777777778; _km__h=0.2777777777777778; _mph=0.44704  
 Acceleration; _m__s2; _m__s2
 SpeedSquared; _m2__s2; _m2__s2
+Density; _kg__m3; _kg__m3; _gram__cm3=1000; _lb__ft3=16.018463373960138
+Momentum; _kg_m__s; _kg_m__s; _N_s
+AngularVelocity; _rad__s; _rad__s; _degree__s=0.017453292519943295; _rpm=0.10471975511965977
+Torque; _kg_m2__s2__rad; _J__rad; _N_m__rad; _lbf_ft=1.3558179483314004   // per radian, to tell it apart from Energy
 
 ##Operations##
 
@@ -46,5 +52,25 @@ Power=Voltage*ElectricCurrent
 Voltage=ElectricCurrent*Resistance
 Energy=Power*Time
 Energy=Mass*SpeedSquared
+Energy=Force*Length
+Energy=Pressure*Volume
+Force=Pressure*Area
+Speed=Length*Frequency
+SpeedSquared=Acceleration*Length
+ElectricCharge=ElectricCurrent*Time
+ElectricCharge=Capacitance*Voltage
+ElectricCurrent=Conductance*Voltage
+Energy=ElectricCharge*Voltage
+MagneticFlux=Voltage*Time
+MagneticFlux=MagneticFluxDensity*Area
+MagneticFlux=Inductance*ElectricCurrent
+Mass=Density*Volume
+Momentum=Mass*Speed
+Momentum=Force*Time
+Angle=AngularVelocity*Time
+Energy=Torque*Angle
+Power=Torque*AngularVelocity
+Frequency=1/Time
+Conductance=1/Resistance
 
 

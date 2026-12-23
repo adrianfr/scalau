@@ -1,13 +1,14 @@
 ##Dimensions##
 // <DimensionName>; <equivalentInBaseUnits> ; <mainUnit>; <alternateUnit1>=<factor>; <alternateUnit2>=<factor>; ...
+// A factor can have an offset, for units with another zero point: <unit>=<factor>+<offset>
 
 // SI Base units
-Length; _m; _m; _km=1000; _mm=0.001
+Length; _m; _m; _km=1000; _cm=0.01; _mm=0.001
 Mass; _kg; _kg; _tonne=1000; _gram=0.001
 Time; _s; _s; _sec; _second; _min=60; _hour=3600
 ElectricCurrent; _A; _A
-Temperature; _K; _K                 
-LumInstensity; _cd; _cd
+Temperature; _K; _K; _degC=1+273.15
+LumIntensity; _cd; _cd
 ChemicalAmount; _mol; _mol;
 
 // SI derived units
@@ -31,15 +32,19 @@ LuminousFlux; _cd; _lm; _cd_sr       //lumen
 Illuminance; __m2_cd; _lx; _lm__m2   //lux
 Radioactivity; __s; _Bq              // decays per second
 AbsorbedDose; _m2__s2; _Gy; _J__kg
-EquivalentDose; _m2__s2; _Sv; _J__kg 
+EquivalentDose; _m2__s2; _Sv 
 CatalyticActivity; _mol__s; _kat 
 
 // Additional SI units
 Area; _m2; _m2
-Volume; _m3; _m3
-Speed; _m__s; _m__s; _km__hour=3.6; _km__h=3.6  
+Volume; _m3; _m3; _L=0.001; _mL=1e-6
+Speed; _m__s; _m__s; _km__hour=0.2777777777777778; _km__h=0.2777777777777778  
 Acceleration; _m__s2; _m__s2
 SpeedSquared; _m2__s2; _m2__s2
+Density; _kg__m3; _kg__m3; _gram__cm3=1000
+Momentum; _kg_m__s; _kg_m__s; _N_s
+AngularVelocity; _rad__s; _rad__s; _degree__s=0.017453292519943295; _rpm=0.10471975511965977
+Torque; _kg_m2__s2__rad; _J__rad; _N_m__rad   // per radian, to tell it apart from Energy
 
 // non-dimensionals
 Cycles; _cycles; _cycles
@@ -58,5 +63,25 @@ Power=Voltage*ElectricCurrent
 Voltage=ElectricCurrent*Resistance
 Energy=Power*Time
 Energy=Mass*SpeedSquared
+Energy=Force*Length
+Energy=Pressure*Volume
+Force=Pressure*Area
+Speed=Length*Frequency
+SpeedSquared=Acceleration*Length
+ElectricCharge=ElectricCurrent*Time
+ElectricCharge=Capacitance*Voltage
+ElectricCurrent=Conductance*Voltage
+Energy=ElectricCharge*Voltage
+MagneticFlux=Voltage*Time
+MagneticFlux=MagneticFluxDensity*Area
+MagneticFlux=Inductance*ElectricCurrent
+Mass=Density*Volume
+Momentum=Mass*Speed
+Momentum=Force*Time
+Angle=AngularVelocity*Time
+Energy=Torque*Angle
+Power=Torque*AngularVelocity
+Frequency=1/Time
+Conductance=1/Resistance
 Cycles=Frequency*Time
 Decays=Radioactivity*Time

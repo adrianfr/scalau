@@ -1,8 +1,5 @@
 package scalau.generator
 
-import java.io.FileWriter;
-import java.io.PrintWriter;
-
 /**
  * File read/write utilities
  */
@@ -19,18 +16,8 @@ object Files {
 	  }
 
 	/**
-	 * Appends the String text to the contents of file: fileName
-	 */
-	def appendToFile(fileName:String, text:String) =
-	  using (new FileWriter(fileName, true)){ 
-	    fileWriter => using (new PrintWriter(fileWriter)) {
-	      printWriter => printWriter.println(text)
-	    }
-	  }
-	
-	/**
 	 * @return A String containing the contents of the file <fileName> 
 	 */
-	def readFromFile(fileName:String): String =  scala.io.Source.fromFile(fileName).mkString
+	def readFromFile(fileName:String): String =  using (scala.io.Source.fromFile(fileName))(_.mkString)
 
 }

@@ -1,15 +1,15 @@
 package scalau
 
+import scala.annotation.implicitNotFound
+
+/**
+ * Operations with a number on the left side: 2.0 * length, 1.0 / time.
+ * The generated UnitSyntax classes extend this
+ */
 class DimDouble (d: Double) {
-  def /[B <: Quantity, Res <: Quantity](other: B)(implicit divide: (Double, B, Null) => Res): Res = {
-  	val r = divide(d, other, null)
-  	println("" + d + "/" + other.x + "=" + r)
-  	r
-  }
+  def /[B <: Quantity, Res <: Quantity](other: B)(implicit
+      @implicitNotFound("number / ${B} is not an allowed operation") divide: (Double, B, Null) => Res): Res =
+    divide(d, other, null)
 
-  def *[B <: Quantity](other: B)(implicit a: Null): B = {
-  	other.build(d * other.x).asInstanceOf[B]
-  }
-  
+  def *(other: Quantity): other.Impl = other.build(d * other.x)
 }
-

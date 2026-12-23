@@ -2,8 +2,12 @@ organization := "Scalau"
 
 name := "Scalau"
 
-version := "0.2-SNAPSHOT"
+version := "0.3-SNAPSHOT"
 
-scalaVersion := "2.10.0"
+scalaVersion := "2.13.18"
 
-scalacOptions += "-language:_"
+licenses := Seq(License.MIT)
+
+scalacOptions ++= Seq("-deprecation", "-feature", "-language:_")
+
+libraryDependencies += "org.scalameta" %% "munit" % "1.3.7" % Test
