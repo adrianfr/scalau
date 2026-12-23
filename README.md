@@ -20,7 +20,7 @@ println(speed get "_km__h")             // about 180.09
 
 Many unit libraries accept any multiplication and derive a new unit from it. ScalaU only allows the operations that are listed in a configuration file. Multiplying a length by a length gives an area, but multiplying two areas is an error, because a four-dimensional "volume" has no physical meaning.
 
-The price is that every operation has to be listed. [Adding one](#adding-units-dimensions-and-operations) takes a single line.
+The price is that every operation has to be listed. [Adding one](#adding-units-dimensions-and-operations) takes a single line. See also the [comparison with other libraries](#comparison-with-other-libraries).
 
 ## Getting started
 
@@ -241,6 +241,49 @@ import scalau.units.Units_SI_extra._
 
 - A pair of dimensions has only one result type. `Force * Length` is always `Energy`, never `Torque` (create a torque with `_N_m__rad`), and `Energy / Mass` is `SpeedSquared`, not `AbsorbedDose`.
 - Every quantity is an object, so calculations are slower than with plain `Double`s.
+
+## Comparison with other libraries
+
+ScalaU is a small library with one distinctive idea: the allowed operations and the units are a plain list that you control. The libraries below are more mature, published and more widely used, and for most projects one of them is the better choice.
+
+| Library | Language | Units are checked | m² × m² | Overhead when running |
+|---|---|---|---|---|
+| **ScalaU** | Scala 2.13 | When compiling | Error, unless you list it | One object per quantity |
+| [Squants](https://github.com/typelevel/squants) | Scala 2 and 3 | When compiling | Error | One object per quantity |
+| [coulomb](https://github.com/erikerlandson/coulomb) | Scala 3 | When compiling | m⁴ | Not compared |
+| [Indriya](https://github.com/unitsofmeasurement/indriya) (JSR 385) | Java | Partly: the type of a product or quotient is checked when running | m⁴ | One object per quantity |
+| [F# units of measure](https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/units-of-measure) | F#, built in | When compiling | m⁴ | None |
+| [uom](https://github.com/iliekturtles/uom) | Rust | When compiling | m⁴ | None |
+| [mp-units](https://github.com/mpusz/mp-units) | C++20 | When compiling | m⁴ | None |
+| [Pint](https://github.com/hgrecco/pint) | Python | When running | m⁴ | One object per quantity or array |
+
+As of December 2026. "None" is what the projects themselves state.
+
+### Squants
+
+The closest relative: it also has a class for each dimension and a fixed set of operations. It is the more complete library, with approximate comparison (`=~`), vectors, money and prices. Quantities remember their unit, so `Celsius(20) + Celsius(5)` is 25 °C and `Feet(3) == Inches(36)` is true, while ScalaU converts everything to the main unit. That makes the first a [temperature mistake](#temperature) and the second [false](#known-issues).
+
+In ScalaU, the dimensions, units and operations are in a short text file, and the classes are generated from it. That makes it easy to define your own closed set, and a test checks that each operation is dimensionally correct.
+
+### coulomb
+
+Units are type expressions such as `Meter / Second`, so any combination works without being defined first. It supports several number types, including exact ones, and adding two absolute temperatures is a compile error. Choose it for Scala 3 if you want flexible units. Current versions don't support Scala 2.
+
+### Other languages
+
+- **Indriya** is the reference implementation of the Java units standard. A `Quantity<Length>` is checked by the compiler, but multiplying and dividing return a `Quantity<?>`, which `asType` checks when the program runs.
+- **F#** checks units in the compiler and removes them afterwards. You write conversions between units, such as feet and meters, yourself.
+- **uom** supports many number types, and keeps absolute temperatures and temperature differences apart.
+- **mp-units** also tells apart quantities with the same dimension, such as potential and kinetic energy. ScalaU does this only for separately defined dimensions, such as `AbsorbedDose` and `EquivalentDose`.
+- **Pint** finds mistakes only when the code runs, but has a large list of units and works with NumPy arrays.
+
+### When to choose ScalaU
+
+- You use Scala 2.13 and want only the operations you list to compile.
+- You want to define a small set of dimensions and units in one readable file.
+- You want code that is small enough to read and change.
+
+Choose another library if you need Scala 3, number types other than `Double`, a published package or the best performance.
 
 ## Project layout
 
