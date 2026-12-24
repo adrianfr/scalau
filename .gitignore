@@ -5,3 +5,4 @@ target/
 .project
 .scala_dependencies
 .bsp/
+.DS_Store

@@ -85,8 +85,11 @@ object CodeGen {
 	  val dimClassesCode = genDimClasses(dimList)
 	  val dimImplCode = genDimImplCode(dimList)
 	  val opsList: List[(String, String, String)] = readOperations(opsDef)
+	  val reciprocals = readReciprocals(opsDef)
+	  checkNames(dimList, opsList, reciprocals)
+	  checkResults(opsList, reciprocals)
 	  val opsCode = genOperationsCode(opsList)
-	  val reciprocalsCode = genReciprocalsCode(readReciprocals(opsDef))
+	  val reciprocalsCode = genReciprocalsCode(reciprocals)
 	  s00(setName) + s01 + s02 + s03(setName) + dimClassesCode + dimImplCode + opsCode + reciprocalsCode + s99
 	}
 	
@@ -96,8 +99,10 @@ object CodeGen {
 	def readDefs(fileName: String) = {
 		val strData = Files.readFromFile(fileName)
 		val elemData = strData.split("##")
-		val dimDef = elemData.dropWhile(_!="Dimensions").tail.head
-		val opsDef = elemData.dropWhile(_!="Operations").tail.head
+		def section(name: String) = elemData.dropWhile(_ != name).drop(1).headOption.getOrElse(
+		  throw new IllegalArgumentException("Section ##" + name + "## is missing or empty in " + fileName))
+		val dimDef = section("Dimensions")
+		val opsDef = section("Operations")
 		(dimDef, opsDef)
 	}
 	
@@ -112,28 +117,55 @@ object CodeGen {
 	  }  yield dim
 	}
 
+	private val Product = """(\w+)\s*=\s*(\w+)\s*\*\s*(\w+)""".r
+	private val Reciprocal = """(\w+)\s*=\s*1\s*/\s*(\w+)""".r
+
 	/**
 	 * @return a list of Triples (A, B, C) where A=B*C - as dimensions
 	 */
-	def readOperations(opsDef: String): List[(String, String, String)] = {
- 		val mkOpsTriple = (op:String) => {
-		  val split1 = op.split('=')
-		  val split2 = split1(1).split('*')
-		  (split1(0).trim, split2(0).trim, split2(1).trim)
-		}
- 		getLines(opsDef) filter (_.contains('*')) map (mkOpsTriple)
-	}
+	def readOperations(opsDef: String): List[(String, String, String)] =
+	  getLines(opsDef) flatMap {
+	    case Product(a, b, c) => Some((a, b, c))
+	    case Reciprocal(_, _) => None
+	    case op => throw new IllegalArgumentException("Expected A=B*C or A=1/B: " + op)
+	  }
 
 	/**
 	 * @return a list of pairs (A, B) where A=1/B - as dimensions
 	 */
 	def readReciprocals(opsDef: String): List[(String, String)] =
-	  getLines(opsDef) filterNot (_.contains('*')) map { op =>
-	    val split1 = op.split('=')
-	    val split2 = split1(1).split('/')
-	    require(split2.size == 2 && split2(0).trim == "1", "expected A=B*C or A=1/B: " + op)
-	    (split1(0).trim, split2(1).trim)
+	  getLines(opsDef) collect { case Reciprocal(a, b) => (a, b) }
+
+	/**
+	 * Dimensions must be defined once, and operations can only use defined dimensions.
+	 * This and checkResults run before anything is written. The generator can't run if the generated code
+	 * doesn't compile, so mistakes in the config must not get that far
+	 */
+	def checkNames(dimList: List[DimRepr], opsList: List[(String, String, String)], reciprocals: List[(String, String)]): Unit = {
+	  val names = dimList.map(_.name)
+	  val twice = names.diff(names.distinct).distinct
+	  require(twice.isEmpty, "Dimensions defined twice: " + twice.mkString(", "))
+	  def check(op: String, dims: String*) = {
+	    val unknown = dims.distinct.filterNot(names.contains)
+	    require(unknown.isEmpty, "Unknown dimension " + unknown.mkString(", ") + " in operation " + op)
 	  }
+	  for ((a, b, c) <- opsList) check(a + "=" + b + "*" + c, a, b, c)
+	  for ((a, b) <- reciprocals) check(a + "=1/" + b, a, b)
+	}
+
+	/**
+	 * Every product, quotient and square root can have only one result
+	 */
+	def checkResults(opsList: List[(String, String, String)], reciprocals: List[(String, String)]): Unit = {
+	  val products = opsList.flatMap { case (a, b, c) =>
+	    val op = a + "=" + b + "*" + c
+	    val results = List(b + " * " + c, c + " * " + b, a + " / " + b, a + " / " + c).distinct
+	    (if (b == c) ("square root of " + a) :: results else results).map(_ -> op)
+	  }
+	  val quotients = reciprocals.flatMap { case (a, b) => List("1 / " + a, "1 / " + b).distinct.map(_ -> (a + "=1/" + b)) }
+	  for ((calculation, ops) <- (products ++ quotients).groupMap(_._1)(_._2))
+	    require(ops.size == 1, calculation + " is defined by several operations: " + ops.mkString(", "))
+	}
 
 	/**
 	 * @return the Dimension classes code	
@@ -175,7 +207,7 @@ object CodeGen {
 	 * @return the implicits for dividing a number by a dimension
 	 */
 	def genReciprocalsCode(reciprocals: List[(String, String)]) =
-	  reciprocals.map { case (a, b) => s45(a, b) + s45(b, a) + "\n" }.mkString
+	  reciprocals.map { case (a, b) => s45(a, b) + (if (a == b) "" else s45(b, a)) + "\n" }.mkString
 
 	def getLines(in:String): List[String] = {
 	  val lines = in.linesIterator.toList

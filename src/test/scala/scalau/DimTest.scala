@@ -50,6 +50,14 @@ class DimTest extends munit.FunSuite {
     val large = 600000000.6._ft.get("_ft", "_in")
     assertEquals(large("_ft"), 600000000.0)
     assertEqualsDouble(large("_in"), 7.2, 1e-4)
+    check(1._Toe - 40._J, "_Toe" -> 0, "_J" -> (4.1868e10 - 40))
+    check(1._Toe + 40._J, "_Toe" -> 1, "_J" -> 40)
+    val inf = new Length(Double.PositiveInfinity)
+    assertEquals(inf.get("_mi", "_ft", "_in"), Map("_mi" -> Double.PositiveInfinity, "_ft" -> 0.0, "_in" -> 0.0))
+    assertEquals((-inf).get("_ft", "_in"), Map("_ft" -> Double.NegativeInfinity, "_in" -> 0.0))
+    assert(new Length(Double.NaN).get("_ft", "_in").values.forall(_.isNaN))
+    val steps = List.fill(60)(0.1._ft).reduce(_ + _).get("_ft", "_in")   // exactly 6 feet, apart from rounding errors
+    assertEquals(steps("_ft"), 6.0)
   }
 
   test("same dimension operations") {
@@ -59,6 +67,31 @@ class DimTest extends munit.FunSuite {
     near(10._m__s / 4.0, 2.5)
     assertEquals(10._m / 4._m, 2.5)
     assert(1._km > 1._m && 1._m < 1._km && 1._m >= 1._m && 1._m <= 1._m)
+  }
+
+  test("approximate comparison") {
+    assert(3._ft != 36._in)   // the reason why =~ exists
+    assert(3._ft =~ 36._in)
+    assert(0.1._m + 0.2._m =~ 0.3._m)
+    assert(!(1._m =~ 1.00001._m))
+    assert(!(1._m =~ -1._m))
+    assert(0._m =~ 0._m && !(0._m =~ 1e-20._m))
+    val inf = new Length(Double.PositiveInfinity)
+    assert(inf =~ inf && !(inf =~ 1._m) && !(inf =~ -inf))
+    assert(!(new Length(Double.NaN) =~ 1._m))
+    assert(1._m.isCloseTo(1.01._m, 2._cm) && !1._m.isCloseTo(1.03._m, 2._cm))
+    assert((3._ft - 36._in).isCloseTo(0._m, 1e-9._m))
+    assert(compileErrors("1._m =~ 1._m").isEmpty)
+    assert(compileErrors("1._m =~ 1._s").nonEmpty)
+  }
+
+  test("toString") {
+    val default = java.util.Locale.getDefault
+    try {
+      java.util.Locale.setDefault(java.util.Locale.GERMANY)
+      assertEquals(1.5._m.toString, "1.5 _m (Length)")
+      assertEquals(1e-9._m.toString, "1.0E-9 _m (Length)")
+    } finally java.util.Locale.setDefault(default)
   }
 
   test("operations between dimensions") {
@@ -137,6 +170,7 @@ class DimTest extends munit.FunSuite {
     near(1._psi, 0.45359237 * 9.80665 / (0.0254 * 0.0254))
     near(units.Units_Imperial.UnitSyntax(1)._gallonUS, 231 * math.pow(0.0254, 3))
     near(units.Units_Imperial.UnitSyntax(1)._gallonUK, 0.00454609)
+    near(units.Units_Imperial.UnitSyntax(1)._acre, 4840 * 0.9144 * 0.9144)
   }
 
   test("temperature") {
@@ -159,6 +193,7 @@ class DimTest extends munit.FunSuite {
     assertEquals(lengths.min, 3._ft)
     assertEquals(lengths.sorted, List(3._ft, 2._m, 1._km))
     assert(compileErrors("List(1._m, 1._s).max").nonEmpty)
+    assertEquals(scala.collection.immutable.TreeSet(0.0._m, new Length(-0.0)).size, 1)
   }
 
   test("error messages for operations that are not allowed") {

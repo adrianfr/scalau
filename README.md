@@ -65,7 +65,7 @@ val len   = 25._ft
 val accel = 9.81._m__s2
 val raw   = new Length(7.62)            // the value is in the main unit, meters
 
-println(len)                            // 7.620000 _m (Length)
+println(len)                            // 7.62 _m (Length)
 ```
 
 ### Unit names
@@ -142,7 +142,7 @@ room get "_degF"                        // about 68
 25._degC - room                         // about 5 K
 ```
 
-Don't add two such temperatures. `20._degC + 5._degC` compiles, but it adds 293.15 K and 278.15 K.
+The compiler doesn't tell temperatures and differences apart yet, see [Known issues](#known-issues).
 
 ### Comparing
 
@@ -153,11 +153,19 @@ import scalau.units.Units_SI_extra._
 1._km == 1000._m                        // true
 1._km === 1000._m                       // true, and checked by the compiler
 
+3._ft == 36._in                         // false, because of a rounding error
+3._ft =~ 36._in                         // true
+
 1._m == 1._s                            // compiles, but is always false
 // 1._m === 1._s                        // does not compile
 ```
 
-Prefer `===` and `=!=`, since Scala's own `==` accepts values of any type. Both compare exactly, so see [Known issues](#known-issues) for values that come from calculations or different units.
+Prefer `===` and `=!=`, since Scala's own `==` accepts values of any type.
+
+These compare the exact `Double`s. For values that come from calculations or different units, use one of these:
+
+- `a =~ b` ignores rounding errors. It allows a relative difference of 1e-9.
+- `a.isCloseTo(b, 2._cm)` allows the difference that you choose. Use this one if the expected value is 0.
 
 ### One-off operations
 
@@ -209,33 +217,19 @@ sbt "runMain scalau.generator.CodeGen SI"
 sbt test
 ```
 
-A unit name can belong to only one dimension in a set. The tests check that the operations are dimensionally correct and that the generated files match the configuration.
+The generator checks the configuration before it writes anything, and reports mistakes such as unknown dimensions, units that are listed twice, or two operations that give different results for the same calculation. A unit name can belong to only one dimension in a set. The tests check that the operations are dimensionally correct and that the generated files match the configuration.
 
 ## Known issues
 
-**A mistake in a config file can block the generator.** The generator doesn't check that the dimensions in an operation exist. A typo such as `Force=Mas*Acceleration` generates code that doesn't compile, and since the generator is part of the same sbt project, it can't run again after that. To recover, correct the config file, restore the last committed unit sets and regenerate:
+**Temperature differences are not a separate type.** The library treats 5 K as a difference and as a temperature near absolute zero, so some calculations with `_degC` and `_degF` compile but give wrong or meaningless results:
 
-```
-git checkout -- src/main/scala/scalau/units
-sbt "runMain scalau.generator.CodeGen SI"
-```
+| Calculation | Result | Do this instead |
+|---|---|---|
+| `(25._degC - 20._degC) get "_degC"` | about -268.15 | `(25._degC - 20._degC) get "_K"` |
+| `20._degC + 5._degC` | 571.3 K | `20._degC + 5._K` |
+| `2 * 20._degC` | 586.3 K | Calculate with differences in `_K` |
 
-**Other config mistakes are not reported clearly.** Check your changes to the config files, because:
-
-- If a dimension lists the same unit twice, the last factor is used without a warning.
-- The main unit must not have a factor. `Area; _m2; _m2=5` gives the main unit the wrong name `_m2=5`.
-- A malformed operation stops the generator with an unhelpful error, such as `ArrayIndexOutOfBoundsException`.
-
-**Equal quantities can compare as different.** Values are `Double`s and are compared exactly, so rounding errors matter: `3._ft == 36._in` is false. Compare with a tolerance instead:
-
-```scala
-import scalau.units.Units_SI_extra._
-
-3._ft == 36._in                         // false
-(3._ft - 36._in).abs < 1e-9._m          // true
-```
-
-**`toString` hides small values and depends on the system's language.** It always shows six decimals, so `1e-9._m` prints as `0.000000 _m (Length)`, and on a German system `1.5._m` prints as `1,500000 _m (Length)`. Use `get` when you need the exact number or a stable format.
+For a difference in °F, multiply the difference in `_K` by 1.8.
 
 ## Limitations
 
@@ -261,7 +255,7 @@ As of December 2026. "None" is what the projects themselves state.
 
 ### Squants
 
-The closest relative: it also has a class for each dimension and a fixed set of operations. It is the more complete library, with approximate comparison (`=~`), vectors, money and prices. Quantities remember their unit, so `Celsius(20) + Celsius(5)` is 25 °C and `Feet(3) == Inches(36)` is true, while ScalaU converts everything to the main unit. That makes the first a [temperature mistake](#temperature) and the second [false](#known-issues).
+The closest relative: it also has a class for each dimension and a fixed set of operations. It is the more complete library, with approximate comparison (`=~`), vectors, money and prices. Quantities remember their unit, so `Celsius(20) + Celsius(5)` is 25 °C and `Feet(3) == Inches(36)` is true. ScalaU converts everything to the main unit, so there the first is a [mistake](#known-issues) and the second needs [`=~`](#comparing).
 
 In ScalaU, the dimensions, units and operations are in a short text file, and the classes are generated from it. That makes it easy to define your own closed set, and a test checks that each operation is dimensionally correct.
 

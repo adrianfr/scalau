@@ -27,7 +27,8 @@ object Quantity {
   /**
    * Used by the generated classes, so that sorted, max and min work on collections of one dimension
    */
-  def orderingOf[Q <: Quantity]: Ordering[Q] = (a, b) => java.lang.Double.compare(a.x, b.x)
+  def orderingOf[Q <: Quantity]: Ordering[Q] =
+    (a, b) => if (a.x == b.x) 0 else java.lang.Double.compare(a.x, b.x)   // compare alone tells 0.0 and -0.0 apart
 }
 
 /**
@@ -53,6 +54,7 @@ abstract class Quantity (val x: Double) extends Dimension {
   /**
    * Splits the Quantity over multiple units, e.g. get("_ft", "_in") for feet and inches.
    * Every unit gets a whole number, except the smallest one, which gets the remainder.
+   * If the Quantity is infinite, the largest unit gets Infinity and the others get 0.
    * @return the amount for each unit, from the largest unit to the smallest. The amounts add up to this Quantity
    */
   def get(unit1: String, unit2: String, moreUnits: String*): Map[String, Double] = {
@@ -64,8 +66,9 @@ abstract class Quantity (val x: Double) extends Dimension {
       val amount = rest / factor(u)
       val nearest = math.rint(amount)
       // rounding errors must not turn exactly 6 feet into 5 feet and 12 inches
-      val n = if (math.abs(amount - nearest) <= math.max(1e-9, 4 * math.ulp(amount))) nearest else math.floor(amount)
-      rest = math.max(0.0, rest - n * factor(u))
+      val roundingError = 8 * math.max(math.ulp(amount), math.ulp(x) / factor(u))
+      val n = if (math.abs(amount - nearest) <= roundingError) nearest else math.floor(amount)
+      rest = if (n.isInfinite) 0.0 else math.max(0.0, rest - n * factor(u))
       u -> n
     }
     val amounts = whole :+ (units.last -> rest / factor(units.last))
@@ -82,9 +85,9 @@ abstract class Quantity (val x: Double) extends Dimension {
   override def hashCode: Int = (getClass, x).##
 
   /**
-   * toString
+   * The exact value in the main unit, formatted the same way on every system. For example: "7.62 _m (Length)"
    */
-  override def toString() = "%f %s (%s)".format(x, mainUnit, super.toString)
+  override def toString() = s"$x $mainUnit ($name)"
 }
 
 /**
@@ -146,4 +149,20 @@ trait Comparable {
   // Unlike == and !=, which accept anything, these don't compile for different dimensions
   def ===(other: Impl) = x == other.x
   def =!=(other: Impl) = x != other.x
+
+  /**
+   * Approximately equal: ignores rounding errors, by allowing a relative difference of 1e-9.
+   * Only 0 is approximately equal to 0. Use isCloseTo if the expected value is 0
+   */
+  def =~(other: Impl): Boolean = differsAtMost(other, 1e-9 * math.max(math.abs(x), math.abs(other.x)))
+
+  /**
+   * Approximately equal, with the largest difference that is allowed
+   */
+  def isCloseTo(other: Impl, tolerance: Impl): Boolean = differsAtMost(other, tolerance.x)
+
+  private def differsAtMost(other: Impl, max: Double) = {
+    val difference = math.abs(x - other.x)
+    x == other.x || (!difference.isInfinite && difference <= max)
+  }
 }

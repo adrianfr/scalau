@@ -49,7 +49,49 @@ class CodeGenTest extends munit.FunSuite {
     intercept[IllegalArgumentException](CodeGen.genDimImplCode(dims))
   }
 
-  test("a unit without underscore is rejected") {
-    intercept[IllegalArgumentException](DimRepr.parse("Mass; _kg; _kg; lb=0.45"))
+  test("mistakes in dimensions are reported") {
+    def check(line: String, expected: String)(implicit loc: munit.Location): Unit = {
+      val e = intercept[IllegalArgumentException](DimRepr.parse(line))
+      assert(e.getMessage.contains(expected), e.getMessage)
+    }
+    check("Mass; _kg; _kg; lb=0.45", "must start with an underscore")
+    check("Mass; _kg", "needs a name, base units and a main unit")
+    check("mass; _kg; _kg", "must start with a capital")
+    check("Double; _kg; _kg", "can't be used")
+    check("Area; _m2; _m2=5", "main unit can't have a factor")
+    check("Area; _m2; _m2; _ha=10; _ha=20", "Units listed twice: _ha")
+    check("Area; _m2; _m2; _ha=", "Expected _unit=factor")
+    check("Area; _m2; _m2; _ha=ten", "Expected _unit=factor")
+    check("Area; _m2; _m2; _ha=1+2+3", "Expected _unit=factor")
+    check("Area; _m2; _m2; _ha=0", "greater than 0")
+    check("Area; _m_m; _m2", "occurs twice")
+  }
+
+  test("mistakes in operations are reported, and nothing is written") {
+    val dims = "##Dimensions##\nA; _a; _a\nB; _b; _b\nC; _c; _c\nD; _d; _d\n"
+    def check(ops: String, expected: String, dims: String = dims)(implicit loc: munit.Location): Unit = {
+      val config = java.nio.file.Files.createTempFile("UnitsDef", ".txt")
+      val output = java.nio.file.Files.createTempFile("Units", ".scala")
+      try {
+        Files.writeToFile(config.toString, dims + ops)
+        Files.writeToFile(output.toString, "old")
+        val e = intercept[IllegalArgumentException](CodeGen.generate("X", config.toString, output.toString))
+        assert(e.getMessage.contains(expected), e.getMessage)
+        assertEquals(Files.readFromFile(output.toString), "old")
+      } finally {
+        java.nio.file.Files.delete(config)
+        java.nio.file.Files.delete(output)
+      }
+    }
+    check("##Operations##\nA=Bb*C", "Unknown dimension Bb in operation A=Bb*C")
+    check("##Operations##\nA=1/X", "Unknown dimension X in operation A=1/X")
+    for (bad <- List("Foo", "A=B", "A=B*", "A=B*C*D", "A=2/B", "A=B/C"))
+      check("##Operations##\n" + bad, "Expected A=B*C or A=1/B: " + bad)
+    check("##Operations##\nA=B*C\nD=C*B", "is defined by several operations: A=B*C, D=C*B")
+    check("##Operations##\nA=B*C\nA=B*D", "A / B is defined by several operations")
+    check("##Operations##\nA=B*B\nA=C*C", "square root of A is defined by several operations")
+    check("##Operations##\nA=1/B\nC=1/B", "1 / B is defined by several operations")
+    check("", "Section ##Operations## is missing")
+    check("##Operations##\n", "Dimensions defined twice: A", dims + "A; _x; _x\n")
   }
 }

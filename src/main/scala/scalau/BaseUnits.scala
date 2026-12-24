@@ -9,6 +9,8 @@ object BaseUnits {
   def parse(baseUnits: String): Map[String, Int] = {
     val units = Unit.findAllMatchIn(baseUnits).toList
     require(units.map(_.matched).mkString == baseUnits, "Can't parse base units: " + baseUnits)
+    val names = units.map(_.group(2))
+    require(names.distinct == names, "The same base unit occurs twice in " + baseUnits)
     units.map { m =>
       val underscores = m.group(1).length
       require(underscores <= 2, "Too many underscores before " + m.group(2) + " in " + baseUnits)

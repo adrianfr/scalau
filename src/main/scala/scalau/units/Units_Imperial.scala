@@ -293,7 +293,7 @@ object Units_Imperial {
 		def allUnits = Area.allUnits
 	}
 	object Area {
-		val allUnits = Map[String, Double]("_m2" -> 1.0, "_acre" -> 4046.85642)
+		val allUnits = Map[String, Double]("_m2" -> 1.0, "_acre" -> 4046.8564224)
 		implicit val ordering: Ordering[Area] = Quantity.orderingOf[Area]
 	}
 
@@ -452,7 +452,7 @@ object Units_Imperial {
 		def _J__kg: AbsorbedDose = new AbsorbedDose(x * 1.0)
 		def _Sv: EquivalentDose = new EquivalentDose(x * 1.0)
 		def _m2: Area = new Area(x * 1.0)
-		def _acre: Area = new Area(x * 4046.85642)
+		def _acre: Area = new Area(x * 4046.8564224)
 		def _m3: Volume = new Volume(x * 1.0)
 		def _gallonUS: Volume = new Volume(x * 0.003785411784)
 		def _gallonUK: Volume = new Volume(x * 0.00454609)
